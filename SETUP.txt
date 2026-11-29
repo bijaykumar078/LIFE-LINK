@@ -1,0 +1,34 @@
+LIFE LINK — updated source bundle
+
+1. Extract src/ into your existing Vite React project, replacing the old src folder.
+2. Open Supabase Dashboard → SQL Editor and run LIFELINK_ADMIN_MIGRATION.sql.
+3. Register a normal account with an email you control and verify the email.
+4. In Supabase SQL Editor, find its profile UUID:
+   SELECT id, full_name, role FROM public.profiles WHERE id = 'AUTH USER UUID';
+   Then promote it:
+   UPDATE public.profiles SET role = 'Admin' WHERE id = 'AUTH USER UUID';
+   Do not expose an Admin registration option in the public app.
+5. In Supabase Authentication → URL Configuration, add your deployed site URL and local URL
+   (for example http://localhost:5173) to the allowed redirect URLs. Password reset redirects
+   to the site root; the login screen detects the recovery link and lets the user set a new password.
+6. Ensure .env contains VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+7. Run npm install (if needed), then npm run dev.
+
+Admin features connected by the source:
+- Live institution list and approve/reject for Hospital and Blood Bank.
+- Donor/Receiver list and suspend/reactivate.
+- Live blood request monitoring, emergency alerts, and activity log.
+- Forgot password email + password update flow.
+
+Important:
+- Admin request monitoring is read-only. Request status decisions remain with the Hospital/Blood Bank workflows.
+- Account suspension is enforced by a restrictive RLS policy on the listed core tables and by the app login/session guard.
+- Test this on a staging Supabase project before production. The SQL assumes the schema described in the project and that admin_activity_logs.target_id is UUID.
+- A password recovery email will work only if Supabase SMTP/email confirmation and redirect URL settings are configured.
+
+Source review notes:
+- Donor, Receiver and Hospital dashboard files already use Supabase for their main workflows.
+- BloodBankDashboard.tsx in the uploaded source still stores its inventory/profile/donations/distributions in browser localStorage. It has NOT been converted to the Supabase blood_inventory_batches/blood_donations/blood_distributions workflow in this bundle; do not treat its stock numbers as live shared inventory.
+- SearchResults.tsx still contains sample donor and blood-bank records. It is not a live availability search.
+- The Admin dashboard is connected to the database for administration actions and request monitoring, but it intentionally does not override Hospital/Blood Bank request decisions.
+These two pre-existing demo areas need a separate integration pass before LIFE LINK should be described as fully production-ready.
