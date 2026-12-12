@@ -25,6 +25,8 @@ export type BloodRequest = {
   component: string
   units: number
   district: string
+  taluk?: string
+  pincode?: string
   hospital: string
   urgency: string
   status: string
@@ -35,6 +37,41 @@ export type BloodRequest = {
     changedBy: string
   }[]
 }
+// Taluks are filtered by the selected Karnataka district.
+const TALUKS_BY_DISTRICT: Record<string, string[]> = {
+  'Bagalkot': ['Bagalkot', 'Terdal', 'Mudhol', 'Badami', 'Bilagi', 'Hunagunda', 'Ilkal', 'Rabkavi Banhatti', 'Guledgudda', 'Jamkhandi'],
+  'Ballari': ['Ballari', 'Kurugodu', 'Kampli', 'Sanduru', 'Siruguppa'],
+  'Belagavi': ['Belagavi', 'Athani', 'Bailhongal', 'Chikkodi', 'Gokak', 'Khanapur', 'Mudalgi', 'Nippani', 'Raibag', 'Savadatti', 'Ramdurg', 'Kagawad', 'Hukkeri', 'Kittur', 'Yaragatti'],
+  'Bengaluru Rural': ['Nelamangala', 'Doddaballapura', 'Devanahalli', 'Hoskote'],
+  'Bengaluru South': ['Ramanagara', 'Magadi', 'Kanakapura', 'Channapatna', 'Harohalli'],
+  'Bengaluru Urban': ['Bengaluru North', 'Bengaluru South', 'Bengaluru East', 'Bengaluru West', 'Anekal'],
+  'Bidar': ['Aurad', 'Basavakalyan', 'Bhalki', 'Bidar', 'Chitgoppa', 'Hulsur', 'Humnabad', 'Kamalnagar'],
+  'Chamarajanagar': ['Chamarajanagar', 'Gundlupet', 'Kollegal', 'Yelandur', 'Hanur'],
+  'Chikkaballapur': ['Chikkaballapur', 'Bagepalli', 'Chintamani', 'Gauribidanur', 'Gudibanda', 'Sidlaghatta', 'Chelur', 'Manchenahalli'],
+  'Chikkamagaluru': ['Chikkamagaluru', 'Kadur', 'Koppa', 'Mudigere', 'Narasimharajapura', 'Sringeri', 'Tarikere', 'Ajjampura', 'Kalasa'],
+  'Chitradurga': ['Chitradurga', 'Challakere', 'Hiriyur', 'Holalkere', 'Hosadurga', 'Molakalmuru'],
+  'Dakshina Kannada': ['Mangaluru', 'Ullal', 'Mulki', 'Moodabidri', 'Bantwal', 'Belthangady', 'Puttur', 'Sullia', 'Kadaba'],
+  'Davanagere': ['Davanagere', 'Harihar', 'Channagiri', 'Honnali', 'Nyamati', 'Jagalur'],
+  'Dharwad': ['Kalghatgi', 'Dharwad', 'Hubballi Rural', 'Hubballi Urban', 'Kundgol', 'Navalgund', 'Alnavar', 'Annigeri'],
+  'Gadag': ['Gadag', 'Nargund', 'Mundargi', 'Ron', 'Gajendragad', 'Lakshmeshwar', 'Shirahatti'],
+  'Hassan': ['Hassan', 'Arasikere', 'Channarayapatna', 'Holenarasipura', 'Sakleshpur', 'Alur', 'Arkalgud', 'Belur'],
+  'Haveri': ['Ranebennur', 'Byadgi', 'Hangal', 'Haveri', 'Savanur', 'Hirekerur', 'Shiggaon', 'Rattihalli'],
+  'Kalaburagi': ['Kalaburagi', 'Afzalpur', 'Aland', 'Chincholi', 'Chitapur', 'Jevargi', 'Sedam', 'Kamalapur', 'Shahabad', 'Kalagi', 'Yedrami'],
+  'Kodagu': ['Madikeri', 'Somwarpet', 'Virajpet', 'Ponnampet', 'Kushalnagar'],
+  'Kolar': ['Kolar', 'Bangarapet', 'Malur', 'Mulbagal', 'Srinivaspur', 'KGF'],
+  'Koppal': ['Koppal', 'Gangavathi', 'Kushtagi', 'Yelburga', 'Kanakagiri', 'Karatagi', 'Kukanoor'],
+  'Mandya': ['Mandya', 'Maddur', 'Malavalli', 'Srirangapatna', 'Krishnarajpet', 'Nagamangala', 'Pandavapura'],
+  'Mysuru': ['Mysuru', 'Hunsur', 'Krishnarajanagara', 'Nanjangud', 'Heggadadevankote', 'Periyapatna', 'Tirumakudalu Narasipura', 'Saraguru', 'Saligrama'],
+  'Raichur': ['Raichur', 'Sindhanur', 'Manvi', 'Devadurga', 'Lingasugur', 'Mudgal', 'Maski', 'Sirwar'],
+  'Ramanagara': ['Ramanagara', 'Magadi', 'Kanakapura', 'Channapatna', 'Harohalli'],
+  'Shivamogga': ['Shivamogga', 'Sagara', 'Bhadravathi', 'Hosanagara', 'Shikaripura', 'Soraba', 'Thirthahalli'],
+  'Tumakuru': ['Tumakuru', 'Chikkanayakanahalli', 'Kunigal', 'Madhugiri', 'Sira', 'Tiptur', 'Gubbi', 'Koratagere', 'Pavagada', 'Turuvekere'],
+  'Udupi': ['Udupi', 'Kapu', 'Byndoor', 'Karkala', 'Kundapura', 'Hebri', 'Brahmavara'],
+  'Uttara Kannada': ['Karwar', 'Sirsi', 'Joida', 'Dandeli', 'Bhatkal', 'Kumta', 'Ankola', 'Haliyal', 'Honnavar', 'Mundgod', 'Siddapur', 'Yellapur'],
+  'Vijayanagara': ['Hosapete', 'Hagaribommanahalli', 'Harapanahalli', 'Hoovina Hadagali', 'Kudligi', 'Kottur'],
+  'Vijayapura': ['Vijayapura', 'Indi', 'Basavana Bagewadi', 'Sindgi', 'Muddebihal', 'Talikote', 'Devara Hipparagi', 'Chadchan', 'Tikota', 'Babaleshwar', 'Kolhar', 'Nidagundi', 'Alamela'],
+}
+
 type DonorResponse = {
   id: string
   request_id: string
@@ -52,7 +89,9 @@ export default function ReceiverDashboard({
   const [component, setComponent] = useState('Whole Blood')
   const [units, setUnits] = useState('1')
   const [district, setDistrict] = useState('')
- const [hospitalName, setHospitalName] = useState('')
+  const [taluk, setTaluk] = useState('')
+  const [pincode, setPincode] = useState('')
+  const [hospitalName, setHospitalName] = useState('')
   const [urgency, setUrgency] = useState('Normal')
   
 
@@ -96,6 +135,8 @@ useEffect(() => {
         component,
         units,
         district,
+        taluk,
+        pincode,
         hospital_name,
         urgency,
         status,
@@ -123,6 +164,8 @@ const savedRequests: BloodRequest[] = (data || []).map((item) => {
     component: item.component,
     units: item.units,
     district: item.district,
+    taluk: item.taluk || '',
+    pincode: item.pincode || '',
     hospital: item.hospital_name,
     urgency: item.urgency,
     status: item.status,
@@ -345,6 +388,16 @@ const handleRequest = async (e: FormEvent<HTMLFormElement>) => {
     return
   }
 
+  if (!taluk) {
+    alert('Please select your taluk.')
+    return
+  }
+
+  if (!/^\d{6}$/.test(pincode.trim())) {
+    alert('Please enter a valid 6-digit PIN code.')
+    return
+  }
+
   const { data: { user }, error: userError } =
     await supabase.auth.getUser()
 
@@ -362,6 +415,8 @@ const handleRequest = async (e: FormEvent<HTMLFormElement>) => {
       component,
       units: Number(units),
       district,
+      taluk,
+      pincode: pincode.trim(),
       hospital_name: hospitalName.trim(),
       urgency: finalUrgency,
       status: 'Submitted',
@@ -372,6 +427,8 @@ const handleRequest = async (e: FormEvent<HTMLFormElement>) => {
       component,
       units,
       district,
+      taluk,
+      pincode,
       hospital_name,
       urgency,
       status,
@@ -393,6 +450,8 @@ const handleRequest = async (e: FormEvent<HTMLFormElement>) => {
     component: data.component,
     units: data.units,
     district: data.district,
+    taluk: data.taluk || '',
+    pincode: data.pincode || '',
     hospital: data.hospital_name,
     urgency: data.urgency,
     status: data.status,
@@ -410,6 +469,8 @@ const handleRequest = async (e: FormEvent<HTMLFormElement>) => {
 
   setHospitalName('')
   setDistrict('')
+  setTaluk('')
+  setPincode('')
   setUnits('1')
 
   alert(
@@ -702,7 +763,10 @@ const handleCancelRequest = (id: string) => {
   <select
     required
     value={district}
-    onChange={(e) => setDistrict(e.target.value)}
+    onChange={(e) => {
+      setDistrict(e.target.value)
+      setTaluk('')
+    }}
     className="w-full border rounded-xl p-3 bg-white"
   >
     <option value="">Select your district</option>
@@ -746,6 +810,43 @@ const handleCancelRequest = (id: string) => {
   </select>
 </div>
 
+
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  Taluk
+                </label>
+                <select
+                  required
+                  value={taluk}
+                  onChange={(e) => setTaluk(e.target.value)}
+                  disabled={!district}
+                  className="w-full border rounded-xl p-3 bg-white disabled:bg-slate-100"
+                >
+                  <option value="">
+                    {district ? 'Select your taluk' : 'Select district first'}
+                  </option>
+                  {(TALUKS_BY_DISTRICT[district] || []).map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  PIN Code
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  required
+                  maxLength={6}
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Enter 6-digit PIN code"
+                  className="w-full border rounded-xl p-3 bg-white"
+                />
+              </div>
 
               <div>
   <label className="block text-sm font-semibold mb-2">
@@ -861,7 +962,7 @@ const handleCancelRequest = (id: string) => {
 
           <p className="text-sm text-slate-500 flex items-center gap-2 mt-2">
             <MapPin size={15} />
-            {request.district}
+            {[request.taluk, request.district].filter(Boolean).join(', ')}{request.pincode ? ` - ${request.pincode}` : ''}
           </p>
 
           <p className="text-sm text-slate-500 flex items-center gap-2 mt-2">
